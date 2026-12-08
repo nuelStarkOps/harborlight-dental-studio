@@ -1,0 +1,62 @@
+# =============================================================================
+# Harborlight Dental Studio — repeatable request set for cache & performance tests
+# =============================================================================
+# Every path below is a GET request. Prefix each path with your origin base URL
+# (e.g. http://localhost:8000 for a local server, or https://<your-distribution>
+# for CloudFront). All paths are relative and environment-agnostic — the same set
+# works on EC2 and on S3/CloudFront.
+#
+# To see response headers for any single request:
+#   curl -sS -D - -o /dev/null "<BASE><path>"
+#
+# To force a miss / bypass local cache for a freshness check:
+#   curl -sS -D - -o /dev/null -H "Cache-Control: no-cache" "<BASE><path>"
+# =============================================================================
+
+# ---- HTML pages (cache-able but should be revalidated; use for FRESHNESS) ----
+/                                    # Home page (index.html)
+/index.html                          # Home page (explicit filename)
+/services.html                       # Services
+/about.html                          # About / team
+/contact.html                        # Contact + demo form
+/updates.html                        # Updates — PRIMARY freshness-test page
+
+# ---- Shared stylesheet & script (versioned filenames; use for CACHE-HIT) ----
+/assets/css/clinic.v1.css            # Shared stylesheet (~18 KB)
+/assets/js/site.v1.js                # Shared script (~1.7 KB)
+
+# ---- Images (mix of LARGE and SMALL; use for response-size comparison) ----
+/assets/images/hero.v1.webp          # LARGE — home hero, 1920x1080 (~156 KB)
+/assets/images/clinic.v1.webp        # LARGE — about page, 1600x1000 (~96 KB)
+/assets/images/service-preventive.v1.webp  # small — 640x420 (~2.4 KB)
+/assets/images/service-cosmetic.v1.webp    # small — 640x420 (~2.8 KB)
+/assets/images/service-restorative.v1.webp  # small — 640x420 (~2.3 KB)
+/assets/images/team-jane-doe.v1.webp      # small — 480x600 (~4.3 KB)
+
+# ---- Icons / logo ----
+/assets/images/logo.svg             # Header logo (vector, ~0.3 KB)
+/assets/images/favicon.svg          # SVG favicon (~0.3 KB)
+/assets/images/favicon.ico          # Multi-size favicon (~5.9 KB)
+/assets/images/apple-touch-icon.png # Apple touch icon, 180x180 (~4.5 KB)
+
+# ---- Local fonts (OFL-licensed Inter) ----
+/assets/fonts/inter-regular.v1.woff2  # ~23 KB
+/assets/fonts/inter-bold.v1.woff2     # ~24 KB
+
+# =============================================================================
+# Suggested measurement matrix
+# =============================================================================
+# 1) COLD RUN (first request, empty/expired cache):
+#    - Expect a cache MISS: higher time-to-first-byte, header like
+#      "x-cache: Miss from cloudfront" (CloudFront) and "Age: 0".
+# 2) WARM RUN (repeat request, populated cache):
+#    - Expect a cache HIT: lower time-to-first-byte, "x-cache: Hit from
+#      cloudfront", "Age: > 0".
+#
+# FRESHNESS CHECKS (HTML): /updates.html and /index.html
+# CACHE-HIT CHECKS (immutable/versioned assets): /assets/css/clinic.v1.css,
+#     /assets/js/site.v1.js, /assets/images/hero.v1.webp, /assets/fonts/*.woff2
+#
+# RESPONSE-SIZE comparison: request hero.v1.webp (~156 KB) vs
+#     service-preventive.v1.webp (~2.4 KB) vs favicon.svg (~0.3 KB).
+# =============================================================================
